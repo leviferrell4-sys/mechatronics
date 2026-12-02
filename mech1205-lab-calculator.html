@@ -57,7 +57,7 @@
       font-family: inherit;
       font-size: 0.9rem;
     }
-    select, input[type="text"], input[type="number"] {
+    select, input[type="text"], input[type="number"], textarea {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -65,7 +65,12 @@
       padding: 7px 10px;
       width: 100%;
     }
-    input:focus, select:focus {
+    textarea {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+    input:focus, select:focus, textarea:focus {
       outline: 2px solid var(--accent);
       border-color: transparent;
     }
@@ -239,6 +244,32 @@
       height: 30px;
       border-radius: 2px;
       border: 1px solid rgba(0,0,0,0.3);
+    }
+    .bode-layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .bode-layout { grid-template-columns: 1fr; }
+    }
+    .bode-canvas-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .bode-canvas-wrap canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -539,6 +570,49 @@
             <div><label>V<sub>out</sub> (V)</label><input id="dbVout" type="text" value="7.07" oninput="calcDB()"></div>
           </div>
           <div id="dbOut" class="results"></div>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <h2>Interactive Bode Plot Generator (Mod 14)</h2>
+          <div class="hint">Enter measured data as <code>Frequency, V<sub>in</sub>, V<sub>out</sub></code> (one per line, SI prefixes supported like <code>1k</code>, <code>20k</code>). Plots Gain (dB = 20·log<sub>10</sub>(V<sub>out</sub>/V<sub>in</sub>)) vs. logarithmic frequency, with optional theoretical overlay from the Filter calculator above.</div>
+          <div class="bode-layout">
+            <div>
+              <label>Sweep Data (f [Hz], V<sub>in</sub> [V], V<sub>out</sub> [V])</label>
+              <textarea id="bodeInput" rows="12" oninput="generateBode()">10, 10, 9.99
+20, 10, 9.98
+50, 10, 9.95
+100, 10, 9.90
+200, 10, 9.81
+500, 10, 9.54
+1k, 10, 8.47
+2k, 10, 6.23
+5k, 10, 3.03
+10k, 10, 1.57
+20k, 10, 0.79</textarea>
+              <div class="form-grid" style="margin-top:10px;">
+                <div>
+                  <label>Plot Title</label>
+                  <input id="bodeTitle" type="text" value="MECH 1205 — Bode Magnitude Plot" oninput="generateBode()">
+                </div>
+                <div>
+                  <label>Theoretical Overlay</label>
+                  <select id="bodeOverlay" onchange="generateBode()">
+                    <option value="filter" selected>Overlay Filter Above (f<sub>c</sub>)</option>
+                    <option value="none">Measured Data Only</option>
+                  </select>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button class="secondary" onclick="loadMod14Preset()">Reset Mod 14 Sweep</button>
+                <button onclick="downloadBodePNG()">Download PNG</button>
+                <button class="secondary" onclick="exportBodeCSV()">Export CSV</button>
+              </div>
+              <div id="bodeTableWrap" class="results" style="max-height:260px; overflow-y:auto;"></div>
+            </div>
+            <div class="bode-canvas-wrap">
+              <canvas id="bodeCanvas" width="760" height="440"></canvas>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1073,6 +1147,7 @@
         row('Linear Gain |V<sub>out</sub> / V<sub>in</sub>|', fmtNum(H)) +
         row('Gain (dB)', `${fmtNum(db, ' dB')}`) +
         row('Phase Shift', `${fmtNum(phaseDeg, '°')}`);
+      if (typeof generateBode === 'function') generateBode();
     }
     function calcDB() {
       const vin = parseVal(document.getElementById('dbVin').value);
@@ -1086,13 +1161,240 @@
         row('Gain (dB = 20·log<sub>10</sub>)', `${fmtNum(db, ' dB')}`);
     }
 
+    // ---------- BODE PLOT GENERATOR ----------
+    function parseBodeRows() {
+      const lines = document.getElementById('bodeInput').value.split('\n');
+      const pts = [];
+      for (const line of lines) {
+        const clean = line.trim();
+        if (!clean || clean.startsWith('#')) continue;
+        const parts = clean.split(/[,\t;]+/).map(s => s.trim());
+        if (parts.length < 3) continue;
+        const f = parseVal(parts[0]);
+        const vin = parseVal(parts[1]);
+        const vout = parseVal(parts[2]);
+        if (isFinite(f) && f > 0 && isFinite(vin) && vin > 0 && isFinite(vout) && vout > 0) {
+          const ratio = vout / vin;
+          const db = 20 * Math.log10(ratio);
+          pts.push({ f, vin, vout, ratio, db });
+        }
+      }
+      pts.sort((a, b) => a.f - b.f);
+      return pts;
+    }
+
+    function getFilterTheoryDB(f) {
+      const type = document.getElementById('fltType').value;
+      const R = parseVal(document.getElementById('fltR').value);
+      const LC = parseVal(document.getElementById('fltLC').value);
+      if ([R, LC].some(isNaN) || R <= 0 || LC <= 0) return null;
+      const fc = type.startsWith('rc') ? 1 / (2 * Math.PI * R * LC) : R / (2 * Math.PI * LC);
+      const ratio = f / fc;
+      const H = type.endsWith('lp')
+        ? 1 / Math.sqrt(1 + ratio * ratio)
+        : ratio / Math.sqrt(1 + ratio * ratio);
+      return { db: 20 * Math.log10(H), fc };
+    }
+
+    function generateBode() {
+      const pts = parseBodeRows();
+      const tblWrap = document.getElementById('bodeTableWrap');
+      const canvas = document.getElementById('bodeCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+
+      if (pts.length === 0) {
+        tblWrap.innerHTML = 'Enter at least one valid <code>f, Vin, Vout</code> line.';
+        return;
+      }
+
+      let rows = '';
+      pts.forEach(p => {
+        rows += `<tr><td>${fmtEng(p.f,'Hz').replace(/<button.*?<\/button>/,'')}</td><td>${fmtNum(p.ratio)}</td><td>${fmtNum(p.db,' dB')}</td></tr>`;
+      });
+      tblWrap.innerHTML = `<table><thead><tr><th>Freq</th><th>V<sub>out</sub>/V<sub>in</sub></th><th>Gain (dB)</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+      const pad = { l: 64, r: 24, t: 42, b: 52 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const minLogF = Math.floor(Math.log10(pts[0].f));
+      const maxLogF = Math.ceil(Math.log10(pts[pts.length - 1].f));
+      const fSpan = Math.max(1, maxLogF - minLogF);
+
+      const overlayMode = document.getElementById('bodeOverlay').value;
+      const allDB = pts.map(p => p.db);
+      let yMax = Math.max(0, Math.ceil(Math.max(...allDB) / 5) * 5);
+      let yMin = Math.min(-25, Math.floor(Math.min(...allDB) / 5) * 5);
+      if (yMax === yMin) { yMax += 5; yMin -= 5; }
+
+      const xOf = f => pad.l + ((Math.log10(f) - minLogF) / fSpan) * pw;
+      const yOf = db => pad.t + ((yMax - db) / (yMax - yMin)) * ph;
+
+      // Gridlines (log X)
+      ctx.font = '12px system-ui, sans-serif';
+      for (let d = minLogF; d <= maxLogF; d++) {
+        for (let m = 1; m <= 9; m++) {
+          const f = m * Math.pow(10, d);
+          const x = xOf(f);
+          if (x < pad.l - 1 || x > pad.l + pw + 1) continue;
+          ctx.strokeStyle = m === 1 ? '#334155' : '#1e293b';
+          ctx.lineWidth = m === 1 ? 1.2 : 0.8;
+          ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+          if (m === 1) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.textAlign = 'center';
+            const lbl = f >= 1e6 ? `${f/1e6}M` : f >= 1e3 ? `${f/1e3}k` : `${f}`;
+            ctx.fillText(lbl, x, pad.t + ph + 18);
+          }
+        }
+      }
+
+      // Gridlines (linear Y dB)
+      const stepY = (yMax - yMin) > 40 ? 10 : 5;
+      for (let yv = yMin; yv <= yMax; yv += stepY) {
+        const y = yOf(yv);
+        ctx.strokeStyle = yv === 0 ? '#475569' : '#1e293b';
+        ctx.lineWidth = yv === 0 ? 1.2 : 0.8;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${yv} dB`, pad.l - 8, y + 4);
+      }
+
+      // -3 dB reference line
+      if (-3 >= yMin && -3 <= yMax) {
+        const y3 = yOf(-3);
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pad.l, y3); ctx.lineTo(pad.l + pw, y3); ctx.stroke();
+        ctx.fillStyle = '#fcd34d';
+        ctx.textAlign = 'left';
+        ctx.fillText('-3 dB', pad.l + 6, y3 - 5);
+        ctx.restore();
+      }
+
+      // Theoretical overlay curve
+      if (overlayMode === 'filter') {
+        const sample0 = getFilterTheoryDB(pts[0].f);
+        if (sample0) {
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const steps = 160;
+          for (let i = 0; i <= steps; i++) {
+            const lf = minLogF + (i / steps) * fSpan;
+            const f = Math.pow(10, lf);
+            const th = getFilterTheoryDB(f);
+            const x = xOf(f), y = yOf(Math.max(yMin, Math.min(yMax, th.db)));
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Mark fc
+          if (sample0.fc >= Math.pow(10, minLogF) && sample0.fc <= Math.pow(10, maxLogF)) {
+            const xfc = xOf(sample0.fc);
+            ctx.save();
+            ctx.setLineDash([3, 4]);
+            ctx.strokeStyle = '#22c55e';
+            ctx.beginPath(); ctx.moveTo(xfc, pad.t); ctx.lineTo(xfc, pad.t + ph); ctx.stroke();
+            ctx.fillStyle = '#86efac';
+            ctx.textAlign = 'left';
+            ctx.fillText(`fc = ${fmtNum(sample0.fc)} Hz`, xfc + 5, pad.t + 16);
+            ctx.restore();
+          }
+        }
+      }
+
+      // Measured curve + points
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const x = xOf(p.f), y = yOf(p.db);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      pts.forEach(p => {
+        const x = xOf(p.f), y = yOf(p.db);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
+      });
+
+      // Axes & Title
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(document.getElementById('bodeTitle').value || 'Bode Magnitude Plot', pad.l + pw / 2, 24);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('Frequency (Hz, log scale)', pad.l + pw / 2, H - 12);
+
+      // Legend
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('● Measured', pad.l + pw - 8, pad.t + 18);
+      if (overlayMode === 'filter') {
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText('— Theoretical Filter', pad.l + pw - 8, pad.t + 35);
+      }
+    }
+
+    function loadMod14Preset() {
+      document.getElementById('bodeInput').value =
+`10, 10, 9.99
+20, 10, 9.98
+50, 10, 9.95
+100, 10, 9.90
+200, 10, 9.81
+500, 10, 9.54
+1k, 10, 8.47
+2k, 10, 6.23
+5k, 10, 3.03
+10k, 10, 1.57
+20k, 10, 0.79`;
+      generateBode();
+    }
+
+    function downloadBodePNG() {
+      const canvas = document.getElementById('bodeCanvas');
+      const a = document.createElement('a');
+      a.download = 'mech1205-bode-plot.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    }
+
+    function exportBodeCSV() {
+      const pts = parseBodeRows();
+      if (!pts.length) return;
+      const lines = ['Frequency (Hz),Vin (V),Vout (V),Vout/Vin,Gain (dB)'];
+      pts.forEach(p => lines.push(`${p.f},${p.vin},${p.vout},${p.ratio.toFixed(6)},${p.db.toFixed(4)}`));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.download = 'mech1205-bode-data.csv';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+    }
+
     function recalcAll() {
       calcOhm(); calcErr(); calcColor();
       calcSeries(); calcParallel(); calcDivider();
       calcThevenin(); calcEmpThevenin();
       calcRC(); calcRL();
       calcACWave(); calcSeriesRLC(); calcComplex();
-      calcResonance(); calcFilter(); calcDB();
+      calcResonance(); calcFilter(); calcDB(); generateBode();
     }
     initColorSelects();
     recalcAll();
