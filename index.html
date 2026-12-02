@@ -280,7 +280,7 @@
       <div class="sub">Accepts SI prefixes in any input: <code>p</code>, <code>n</code>, <code>u</code>, <code>m</code>, <code>k</code>, <code>M</code>, <code>G</code> (e.g. <code>4.7k</code>, <code>220u</code>, <code>1.5e-3</code>)</div>
     </div>
     <div class="toolbar">
-      <label style="margin:0;">Sig Figs:</label>
+      <label style="margin:0;">Significant Figures:</label>
       <select id="sigFigs" style="width:auto;" onchange="recalcAll()">
         <option value="3">3</option>
         <option value="4" selected>4</option>
@@ -295,7 +295,8 @@
     <button class="tab-btn" onclick="switchTab('thevenin', this)">3. Thévenin &amp; Max Power</button>
     <button class="tab-btn" onclick="switchTab('time-constants', this)">4. RC &amp; RL Time Constants</button>
     <button class="tab-btn" onclick="switchTab('ac-phasors', this)">5. AC Waveforms &amp; Phasors</button>
-    <button class="tab-btn" onclick="switchTab('resonance-filters', this)">6. Resonance, Filters &amp; Bode</button>
+    <button class="tab-btn" onclick="switchTab('resonance-filters', this)">6. Resonance &amp; Filters</button>
+    <button class="tab-btn" id="tabBtnBode" onclick="switchTab('bode-gen', this)">7. Bode Plot Generator</button>
   </nav>
 
   <main>
@@ -539,6 +540,9 @@
             <div><label>Inductance L (H)</label><input id="resL" type="text" value="10m" oninput="calcResonance()"></div>
             <div><label>Capacitance C (F)</label><input id="resC" type="text" value="100n" oninput="calcResonance()"></div>
           </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="secondary" onclick="openBodeFromResonance()">Plot RLC Bode Curve →</button>
+          </div>
           <div id="resOut" class="results"></div>
         </div>
 
@@ -559,6 +563,9 @@
             <div><label>C (F) or L (H)</label><input id="fltLC" type="text" value="100n" oninput="calcFilter()"></div>
             <div><label>Test Frequency f (Hz)</label><input id="fltF" type="text" value="2k" oninput="calcFilter()"></div>
           </div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="secondary" onclick="openBodeFromFilter()">Plot Filter Bode Curve →</button>
+          </div>
           <div id="fltOut" class="results"></div>
         </div>
 
@@ -571,14 +578,35 @@
           </div>
           <div id="dbOut" class="results"></div>
         </div>
+      </div>
+    </section>
 
-        <div class="card" style="grid-column: 1 / -1;">
-          <h2>Interactive Bode Plot Generator (Mod 14)</h2>
-          <div class="hint">Enter measured data as <code>Frequency, V<sub>in</sub>, V<sub>out</sub></code> (one per line, SI prefixes supported like <code>1k</code>, <code>20k</code>). Plots Gain (dB = 20·log<sub>10</sub>(V<sub>out</sub>/V<sub>in</sub>)) vs. logarithmic frequency, with optional theoretical overlay from the Filter calculator above.</div>
-          <div class="bode-layout">
-            <div>
-              <label>Sweep Data (f [Hz], V<sub>in</sub> [V], V<sub>out</sub> [V])</label>
-              <textarea id="bodeInput" rows="12" oninput="generateBode()">10, 10, 9.99
+    <!-- TAB 7: BODE PLOT GENERATOR -->
+    <section id="bode-gen" class="tab-panel">
+      <div class="card">
+        <h2>Bode Plot Generator (Mod 14)</h2>
+        <div class="hint">Generate log-frequency Bode Magnitude (dB) and Phase (°) plots from measured sweep data, theoretical RC/RL filters, or Series/Parallel RLC circuits. Click <strong>Generate Bode Plot</strong> anytime to update.</div>
+        <div class="bode-layout">
+          <div>
+            <div class="form-grid">
+              <div style="grid-column: 1 / -1;">
+                <label>Plot Mode</label>
+                <select id="bodeMode" onchange="updateBodeUI(); generateBode(true);">
+                  <option value="measured_filter" selected>Measured Sweep + Theoretical Filter Overlay</option>
+                  <option value="measured_only">Measured Sweep Only</option>
+                  <option value="theory_filter">Theoretical RC / RL Filter (Mag &amp; Phase)</option>
+                  <option value="theory_rlc">Theoretical Series / Parallel RLC (Mag &amp; Phase)</option>
+                </select>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label>Plot Title</label>
+                <input id="bodeTitle" type="text" value="MECH 1205 — Bode Plot" oninput="generateBode()">
+              </div>
+            </div>
+
+            <div id="bodeMeasuredBox">
+              <label>Measured Sweep Data: <code>f [Hz], V<sub>in</sub> [V], V<sub>out</sub> [V]</code> (optional 4th col: <code>Phase [°]</code>)</label>
+              <textarea id="bodeInput" rows="10" oninput="generateBode()">10, 10, 9.99
 20, 10, 9.98
 50, 10, 9.95
 100, 10, 9.90
@@ -589,29 +617,64 @@
 5k, 10, 3.03
 10k, 10, 1.57
 20k, 10, 0.79</textarea>
-              <div class="form-grid" style="margin-top:10px;">
-                <div>
-                  <label>Plot Title</label>
-                  <input id="bodeTitle" type="text" value="MECH 1205 — Bode Magnitude Plot" oninput="generateBode()">
-                </div>
-                <div>
-                  <label>Theoretical Overlay</label>
-                  <select id="bodeOverlay" onchange="generateBode()">
-                    <option value="filter" selected>Overlay Filter Above (f<sub>c</sub>)</option>
-                    <option value="none">Measured Data Only</option>
-                  </select>
-                </div>
-              </div>
-              <div class="btn-row">
-                <button class="secondary" onclick="loadMod14Preset()">Reset Mod 14 Sweep</button>
-                <button onclick="downloadBodePNG()">Download PNG</button>
-                <button class="secondary" onclick="exportBodeCSV()">Export CSV</button>
-              </div>
-              <div id="bodeTableWrap" class="results" style="max-height:260px; overflow-y:auto;"></div>
             </div>
-            <div class="bode-canvas-wrap">
-              <canvas id="bodeCanvas" width="760" height="440"></canvas>
+
+            <div id="bodeFilterBox" class="form-grid" style="margin-top:10px;">
+              <div>
+                <label>Filter Topology</label>
+                <select id="bodeFltType" onchange="generateBode()">
+                  <option value="rc_lp" selected>RC Low-Pass</option>
+                  <option value="rc_hp">RC High-Pass</option>
+                  <option value="rl_lp">RL Low-Pass</option>
+                  <option value="rl_hp">RL High-Pass</option>
+                </select>
+              </div>
+              <div><label>R (Ω)</label><input id="bodeFltR" type="text" value="1k" oninput="generateBode()"></div>
+              <div><label>C (F) or L (H)</label><input id="bodeFltLC" type="text" value="100n" oninput="generateBode()"></div>
             </div>
+
+            <div id="bodeRlcBox" class="form-grid" style="margin-top:10px; display:none;">
+              <div>
+                <label>RLC Topology</label>
+                <select id="bodeRlcTopo" onchange="generateBode()">
+                  <option value="series" selected>Series RLC (Band-Pass across R)</option>
+                  <option value="parallel">Parallel RLC (Impedance / Band-Pass)</option>
+                </select>
+              </div>
+              <div><label>R (Ω)</label><input id="bodeRlcR" type="text" value="100" oninput="generateBode()"></div>
+              <div><label>L (H)</label><input id="bodeRlcL" type="text" value="10m" oninput="generateBode()"></div>
+              <div><label>C (F)</label><input id="bodeRlcC" type="text" value="100n" oninput="generateBode()"></div>
+            </div>
+
+            <div id="bodeRangeBox" class="form-grid" style="margin-top:10px; display:none;">
+              <div><label>Min Frequency f<sub>min</sub> (Hz)</label><input id="bodeFmin" type="text" value="10" oninput="generateBode()"></div>
+              <div><label>Max Frequency f<sub>max</sub> (Hz)</label><input id="bodeFmax" type="text" value="100k" oninput="generateBode()"></div>
+            </div>
+
+            <div class="form-grid" style="margin-top:6px;">
+              <div>
+                <label>Show Phase Plot</label>
+                <select id="bodeShowPhase" onchange="generateBode()">
+                  <option value="auto" selected>Auto (when available)</option>
+                  <option value="yes">Always Show Phase (°)</option>
+                  <option value="no">Magnitude Only (dB)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button onclick="generateBode(true)">Generate Bode Plot</button>
+              <button class="secondary" onclick="loadMod14Preset()">Reset Mod 14 Sweep</button>
+              <button class="secondary" onclick="downloadBodePNG()">Download PNG</button>
+              <button class="secondary" onclick="exportBodeCSV()">Export CSV</button>
+            </div>
+            <div id="bodeStatus" class="check-box" style="margin-top:10px;">Ready.</div>
+            <div id="bodeTableWrap" class="results" style="max-height:240px; overflow-y:auto;"></div>
+          </div>
+
+          <div class="bode-canvas-wrap">
+            <canvas id="bodeCanvas" width="760" height="540"></canvas>
+            <div id="bodeHover" class="hint" style="margin:8px 0 0; font-family:var(--mono);">Move cursor over the Bode plot to inspect Frequency, Gain (dB), and Phase (°).</div>
           </div>
         </div>
       </div>
@@ -640,7 +703,10 @@
     }
     function parseVal(str) {
       if (str === null || str === undefined) return NaN;
-      const s = String(str).trim().replace(/,/g, '');
+      let s = String(str).trim().replace(/,/g, '');
+      if (!s) return NaN;
+      // Strip optional trailing unit labels (Hz, Ω, ohm(s), V, A, F, H, W, s)
+      s = s.replace(/\s*(hz|ohms?|ω|Ω|[vafhwsVAFHW])$/i, '').trim();
       if (!s) return NaN;
       const last = s[s.length - 1];
       if (PREFIXES[last] && !isNaN(Number(s.slice(0, -1)))) {
@@ -1162,6 +1228,37 @@
     }
 
     // ---------- BODE PLOT GENERATOR ----------
+    let bodePlotState = null;
+
+    function updateBodeUI() {
+      const mode = document.getElementById('bodeMode').value;
+      document.getElementById('bodeMeasuredBox').style.display = mode.startsWith('measured') ? 'block' : 'none';
+      document.getElementById('bodeFilterBox').style.display = (mode === 'measured_filter' || mode === 'theory_filter') ? 'grid' : 'none';
+      document.getElementById('bodeRlcBox').style.display = mode === 'theory_rlc' ? 'grid' : 'none';
+      document.getElementById('bodeRangeBox').style.display = mode.startsWith('theory') ? 'grid' : 'none';
+    }
+
+    function openBodeFromFilter() {
+      document.getElementById('bodeFltType').value = document.getElementById('fltType').value;
+      document.getElementById('bodeFltR').value = document.getElementById('fltR').value;
+      document.getElementById('bodeFltLC').value = document.getElementById('fltLC').value;
+      document.getElementById('bodeMode').value = 'theory_filter';
+      updateBodeUI();
+      switchTab('bode-gen', document.getElementById('tabBtnBode'));
+      generateBode(true);
+    }
+
+    function openBodeFromResonance() {
+      document.getElementById('bodeRlcTopo').value = document.getElementById('resTopo').value;
+      document.getElementById('bodeRlcR').value = document.getElementById('resR').value;
+      document.getElementById('bodeRlcL').value = document.getElementById('resL').value;
+      document.getElementById('bodeRlcC').value = document.getElementById('resC').value;
+      document.getElementById('bodeMode').value = 'theory_rlc';
+      updateBodeUI();
+      switchTab('bode-gen', document.getElementById('tabBtnBode'));
+      generateBode(true);
+    }
+
     function parseBodeRows() {
       const lines = document.getElementById('bodeInput').value.split('\n');
       const pts = [];
@@ -1173,32 +1270,65 @@
         const f = parseVal(parts[0]);
         const vin = parseVal(parts[1]);
         const vout = parseVal(parts[2]);
+        const phase = parts.length >= 4 ? parseFloat(parts[3]) : NaN;
         if (isFinite(f) && f > 0 && isFinite(vin) && vin > 0 && isFinite(vout) && vout > 0) {
           const ratio = vout / vin;
           const db = 20 * Math.log10(ratio);
-          pts.push({ f, vin, vout, ratio, db });
+          pts.push({ f, vin, vout, ratio, db, phase: isFinite(phase) ? phase : null });
         }
       }
       pts.sort((a, b) => a.f - b.f);
       return pts;
     }
 
-    function getFilterTheoryDB(f) {
-      const type = document.getElementById('fltType').value;
-      const R = parseVal(document.getElementById('fltR').value);
-      const LC = parseVal(document.getElementById('fltLC').value);
+    function evalTheoryFilter(f) {
+      const type = document.getElementById('bodeFltType').value;
+      const R = parseVal(document.getElementById('bodeFltR').value);
+      const LC = parseVal(document.getElementById('bodeFltLC').value);
       if ([R, LC].some(isNaN) || R <= 0 || LC <= 0) return null;
       const fc = type.startsWith('rc') ? 1 / (2 * Math.PI * R * LC) : R / (2 * Math.PI * LC);
       const ratio = f / fc;
-      const H = type.endsWith('lp')
+      const isLP = type.endsWith('lp');
+      const H = isLP
         ? 1 / Math.sqrt(1 + ratio * ratio)
         : ratio / Math.sqrt(1 + ratio * ratio);
-      return { db: 20 * Math.log10(H), fc };
+      const phaseDeg = isLP
+        ? -Math.atan(ratio) * 180 / Math.PI
+        : Math.atan(1 / ratio) * 180 / Math.PI;
+      return { db: 20 * Math.log10(Math.max(1e-9, H)), phase: phaseDeg, fc, ratio: H };
     }
 
-    function generateBode() {
-      const pts = parseBodeRows();
+    function evalTheoryRLC(f) {
+      const topo = document.getElementById('bodeRlcTopo').value;
+      const R = parseVal(document.getElementById('bodeRlcR').value);
+      const L = parseVal(document.getElementById('bodeRlcL').value);
+      const C = parseVal(document.getElementById('bodeRlcC').value);
+      if ([R, L, C].some(isNaN) || R <= 0 || L <= 0 || C <= 0) return null;
+      const w = 2 * Math.PI * f;
+      const XL = w * L;
+      const XC = 1 / (w * C);
+      const fr = 1 / (2 * Math.PI * Math.sqrt(L * C));
+      let H, phaseDeg;
+      if (topo === 'series') {
+        // Transfer V_R / V_S = R / (R + j(XL - XC))
+        const X = XL - XC;
+        const Z = Math.hypot(R, X);
+        H = R / Z;
+        phaseDeg = -Math.atan2(X, R) * 180 / Math.PI;
+      } else {
+        // Parallel RLC normalized impedance |Z| / R
+        const B = w * C - 1 / (w * L);
+        const Y = Math.hypot(1 / R, B);
+        H = (1 / R) / Y;
+        phaseDeg = -Math.atan2(B, 1 / R) * 180 / Math.PI;
+      }
+      return { db: 20 * Math.log10(Math.max(1e-9, H)), phase: phaseDeg, fc: fr, ratio: H };
+    }
+
+    function generateBode(explicit = false) {
+      const mode = document.getElementById('bodeMode').value;
       const tblWrap = document.getElementById('bodeTableWrap');
+      const statusBox = document.getElementById('bodeStatus');
       const canvas = document.getElementById('bodeCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -1206,57 +1336,129 @@
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, W, H);
 
-      if (pts.length === 0) {
+      const isMeasured = mode.startsWith('measured');
+      const hasTheory = mode !== 'measured_only';
+      const evalTheory = mode === 'theory_rlc' ? evalTheoryRLC : evalTheoryFilter;
+      const pts = isMeasured ? parseBodeRows() : [];
+
+      if (isMeasured && pts.length === 0) {
         tblWrap.innerHTML = 'Enter at least one valid <code>f, Vin, Vout</code> line.';
+        statusBox.innerHTML = 'Waiting for valid sweep rows.';
+        bodePlotState = null;
         return;
       }
 
-      let rows = '';
-      pts.forEach(p => {
-        rows += `<tr><td>${fmtEng(p.f,'Hz').replace(/<button.*?<\/button>/,'')}</td><td>${fmtNum(p.ratio)}</td><td>${fmtNum(p.db,' dB')}</td></tr>`;
-      });
-      tblWrap.innerHTML = `<table><thead><tr><th>Freq</th><th>V<sub>out</sub>/V<sub>in</sub></th><th>Gain (dB)</th></tr></thead><tbody>${rows}</tbody></table>`;
-
-      const pad = { l: 64, r: 24, t: 42, b: 52 };
-      const pw = W - pad.l - pad.r;
-      const ph = H - pad.t - pad.b;
-
-      const minLogF = Math.floor(Math.log10(pts[0].f));
-      const maxLogF = Math.ceil(Math.log10(pts[pts.length - 1].f));
+      let minLogF, maxLogF;
+      if (isMeasured) {
+        minLogF = Math.floor(Math.log10(pts[0].f));
+        maxLogF = Math.ceil(Math.log10(pts[pts.length - 1].f));
+      } else {
+        const fmin = parseVal(document.getElementById('bodeFmin').value);
+        const fmax = parseVal(document.getElementById('bodeFmax').value);
+        if (!isFinite(fmin) || !isFinite(fmax) || fmin <= 0 || fmax <= fmin) {
+          tblWrap.innerHTML = 'Enter valid f<sub>min</sub> &lt; f<sub>max</sub>.';
+          statusBox.innerHTML = 'Check frequency range.';
+          return;
+        }
+        minLogF = Math.floor(Math.log10(fmin));
+        maxLogF = Math.ceil(Math.log10(fmax));
+      }
       const fSpan = Math.max(1, maxLogF - minLogF);
 
-      const overlayMode = document.getElementById('bodeOverlay').value;
-      const allDB = pts.map(p => p.db);
-      let yMax = Math.max(0, Math.ceil(Math.max(...allDB) / 5) * 5);
-      let yMin = Math.min(-25, Math.floor(Math.min(...allDB) / 5) * 5);
-      if (yMax === yMin) { yMax += 5; yMin -= 5; }
+      // Determine whether to show phase subplot
+      const phasePref = document.getElementById('bodeShowPhase').value;
+      const measuredHasPhase = pts.some(p => p.phase !== null);
+      const showPhase = phasePref === 'yes' || (phasePref === 'auto' && (hasTheory || measuredHasPhase));
+
+      // Sample theoretical curve
+      const theorySamples = [];
+      let markerFreq = null;
+      if (hasTheory) {
+        const steps = 220;
+        for (let i = 0; i <= steps; i++) {
+          const lf = minLogF + (i / steps) * fSpan;
+          const f = Math.pow(10, lf);
+          const th = evalTheory(f);
+          if (!th) {
+            tblWrap.innerHTML = 'Enter valid positive R, L, C component values.';
+            statusBox.innerHTML = 'Invalid component values.';
+            return;
+          }
+          markerFreq = th.fc;
+          theorySamples.push({ f, db: th.db, phase: th.phase, ratio: th.ratio });
+        }
+      }
+
+      // Build table
+      if (isMeasured) {
+        let rows = '';
+        pts.forEach(p => {
+          rows += `<tr><td>${fmtEng(p.f,'Hz').replace(/<button.*?<\/button>/,'')}</td><td>${fmtNum(p.ratio)}</td><td>${fmtNum(p.db,' dB')}</td>${measuredHasPhase ? `<td>${p.phase !== null ? fmtNum(p.phase,'°') : '—'}</td>` : ''}</tr>`;
+        });
+        tblWrap.innerHTML = `<table><thead><tr><th>Freq</th><th>V<sub>out</sub>/V<sub>in</sub></th><th>Gain (dB)</th>${measuredHasPhase ? '<th>Phase</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+      } else {
+        // Decade summary table for theoretical mode
+        let rows = '';
+        for (let d = minLogF; d <= maxLogF; d++) {
+          [1, 2, 5].forEach(m => {
+            if (d === maxLogF && m > 1) return;
+            const f = m * Math.pow(10, d);
+            const th = evalTheory(f);
+            rows += `<tr><td>${fmtEng(f,'Hz').replace(/<button.*?<\/button>/,'')}</td><td>${fmtNum(th.ratio)}</td><td>${fmtNum(th.db,' dB')}</td><td>${fmtNum(th.phase,'°')}</td></tr>`;
+          });
+        }
+        tblWrap.innerHTML = `<table><thead><tr><th>Freq</th><th>|H(f)|</th><th>Gain (dB)</th><th>Phase</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+
+      // Magnitude Y range
+      const magVals = [
+        ...pts.map(p => p.db),
+        ...theorySamples.map(s => s.db)
+      ];
+      let yMax = Math.max(0, Math.ceil(Math.max(...magVals) / 5) * 5);
+      let yMin = Math.min(-25, Math.floor(Math.min(...magVals) / 5) * 5);
+      yMin = Math.max(yMin, -80);
+      if (yMax <= yMin) { yMax = 5; yMin = -25; }
+
+      const pad = { l: 64, r: 24, t: 40, b: 46 };
+      const gap = showPhase ? 38 : 0;
+      const totalPlotH = H - pad.t - pad.b - gap;
+      const magH = showPhase ? Math.round(totalPlotH * 0.58) : totalPlotH;
+      const phaseH = showPhase ? totalPlotH - magH : 0;
+      const magTop = pad.t;
+      const phaseTop = magTop + magH + gap;
+      const pw = W - pad.l - pad.r;
 
       const xOf = f => pad.l + ((Math.log10(f) - minLogF) / fSpan) * pw;
-      const yOf = db => pad.t + ((yMax - db) / (yMax - yMin)) * ph;
+      const yMagOf = db => magTop + ((yMax - Math.max(yMin, Math.min(yMax, db))) / (yMax - yMin)) * magH;
+      const yPhOf = deg => phaseTop + ((90 - Math.max(-90, Math.min(90, deg))) / 180) * phaseH;
 
-      // Gridlines (log X)
-      ctx.font = '12px system-ui, sans-serif';
-      for (let d = minLogF; d <= maxLogF; d++) {
-        for (let m = 1; m <= 9; m++) {
-          const f = m * Math.pow(10, d);
-          const x = xOf(f);
-          if (x < pad.l - 1 || x > pad.l + pw + 1) continue;
-          ctx.strokeStyle = m === 1 ? '#334155' : '#1e293b';
-          ctx.lineWidth = m === 1 ? 1.2 : 0.8;
-          ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
-          if (m === 1) {
-            ctx.fillStyle = '#94a3b8';
-            ctx.textAlign = 'center';
-            const lbl = f >= 1e6 ? `${f/1e6}M` : f >= 1e3 ? `${f/1e3}k` : `${f}`;
-            ctx.fillText(lbl, x, pad.t + ph + 18);
+      function drawLogGrid(top, height, showXLabels) {
+        ctx.font = '11px system-ui, sans-serif';
+        for (let d = minLogF; d <= maxLogF; d++) {
+          for (let m = 1; m <= 9; m++) {
+            const f = m * Math.pow(10, d);
+            const x = xOf(f);
+            if (x < pad.l - 1 || x > pad.l + pw + 1) continue;
+            ctx.strokeStyle = m === 1 ? '#334155' : '#1e293b';
+            ctx.lineWidth = m === 1 ? 1.2 : 0.8;
+            ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top + height); ctx.stroke();
+            if (m === 1 && showXLabels) {
+              ctx.fillStyle = '#94a3b8';
+              ctx.textAlign = 'center';
+              const lbl = f >= 1e6 ? `${f/1e6}M` : f >= 1e3 ? `${f/1e3}k` : `${f}`;
+              ctx.fillText(lbl, x, top + height + 16);
+            }
           }
         }
       }
 
-      // Gridlines (linear Y dB)
+      // Draw Magnitude Plot
+      drawLogGrid(magTop, magH, !showPhase);
       const stepY = (yMax - yMin) > 40 ? 10 : 5;
+      ctx.font = '11px system-ui, sans-serif';
       for (let yv = yMin; yv <= yMax; yv += stepY) {
-        const y = yOf(yv);
+        const y = yMagOf(yv);
         ctx.strokeStyle = yv === 0 ? '#475569' : '#1e293b';
         ctx.lineWidth = yv === 0 ? 1.2 : 0.8;
         ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
@@ -1265,9 +1467,8 @@
         ctx.fillText(`${yv} dB`, pad.l - 8, y + 4);
       }
 
-      // -3 dB reference line
       if (-3 >= yMin && -3 <= yMax) {
-        const y3 = yOf(-3);
+        const y3 = yMagOf(-3);
         ctx.save();
         ctx.setLineDash([5, 5]);
         ctx.strokeStyle = '#f59e0b';
@@ -1275,82 +1476,163 @@
         ctx.beginPath(); ctx.moveTo(pad.l, y3); ctx.lineTo(pad.l + pw, y3); ctx.stroke();
         ctx.fillStyle = '#fcd34d';
         ctx.textAlign = 'left';
-        ctx.fillText('-3 dB', pad.l + 6, y3 - 5);
+        ctx.fillText('−3 dB', pad.l + 6, y3 - 4);
         ctx.restore();
       }
 
-      // Theoretical overlay curve
-      if (overlayMode === 'filter') {
-        const sample0 = getFilterTheoryDB(pts[0].f);
-        if (sample0) {
-          ctx.strokeStyle = '#22c55e';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          const steps = 160;
-          for (let i = 0; i <= steps; i++) {
-            const lf = minLogF + (i / steps) * fSpan;
-            const f = Math.pow(10, lf);
-            const th = getFilterTheoryDB(f);
-            const x = xOf(f), y = yOf(Math.max(yMin, Math.min(yMax, th.db)));
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
+      // Draw Phase Plot
+      if (showPhase) {
+        drawLogGrid(phaseTop, phaseH, true);
+        [-90, -45, 0, 45, 90].forEach(pv => {
+          const y = yPhOf(pv);
+          ctx.strokeStyle = pv === 0 ? '#475569' : '#1e293b';
+          ctx.lineWidth = pv === 0 ? 1.2 : 0.8;
+          ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${pv}°`, pad.l - 8, y + 4);
+        });
+      }
 
-          // Mark fc
-          if (sample0.fc >= Math.pow(10, minLogF) && sample0.fc <= Math.pow(10, maxLogF)) {
-            const xfc = xOf(sample0.fc);
-            ctx.save();
-            ctx.setLineDash([3, 4]);
-            ctx.strokeStyle = '#22c55e';
-            ctx.beginPath(); ctx.moveTo(xfc, pad.t); ctx.lineTo(xfc, pad.t + ph); ctx.stroke();
-            ctx.fillStyle = '#86efac';
-            ctx.textAlign = 'left';
-            ctx.fillText(`fc = ${fmtNum(sample0.fc)} Hz`, xfc + 5, pad.t + 16);
-            ctx.restore();
-          }
+      // Marker line (fc or fr)
+      if (markerFreq && markerFreq >= Math.pow(10, minLogF) && markerFreq <= Math.pow(10, maxLogF)) {
+        const xfc = xOf(markerFreq);
+        ctx.save();
+        ctx.setLineDash([3, 4]);
+        ctx.strokeStyle = '#22c55e';
+        ctx.beginPath(); ctx.moveTo(xfc, magTop); ctx.lineTo(xfc, magTop + magH); ctx.stroke();
+        if (showPhase) {
+          ctx.beginPath(); ctx.moveTo(xfc, phaseTop); ctx.lineTo(xfc, phaseTop + phaseH); ctx.stroke();
+        }
+        ctx.fillStyle = '#86efac';
+        ctx.textAlign = 'left';
+        const mName = mode === 'theory_rlc' ? 'fr' : 'fc';
+        ctx.fillText(`${mName} = ${fmtNum(markerFreq)} Hz`, Math.min(xfc + 5, pad.l + pw - 95), magTop + 16);
+        ctx.restore();
+      }
+
+      // Theoretical Curves
+      if (theorySamples.length > 0) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        theorySamples.forEach((s, i) => {
+          const x = xOf(s.f), y = yMagOf(s.db);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        if (showPhase) {
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          theorySamples.forEach((s, i) => {
+            const x = xOf(s.f), y = yPhOf(s.phase);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
         }
       }
 
-      // Measured curve + points
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      pts.forEach((p, idx) => {
-        const x = xOf(p.f), y = yOf(p.db);
-        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
+      // Measured Curves & Points
+      if (pts.length > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const x = xOf(p.f), y = yMagOf(p.db);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
 
-      pts.forEach(p => {
-        const x = xOf(p.f), y = yOf(p.db);
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
-      });
+        pts.forEach(p => {
+          const x = xOf(p.f), y = yMagOf(p.db);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(x, y, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
+        });
 
-      // Axes & Title
+        if (showPhase && measuredHasPhase) {
+          const phPts = pts.filter(p => p.phase !== null);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          phPts.forEach((p, idx) => {
+            const x = xOf(p.f), y = yPhOf(p.phase);
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          phPts.forEach(p => {
+            const x = xOf(p.f), y = yPhOf(p.phase);
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(x, y, 4.0, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      }
+
+      // Borders & Titles
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1.2;
-      ctx.strokeRect(pad.l, pad.t, pw, ph);
+      ctx.strokeRect(pad.l, magTop, pw, magH);
+      if (showPhase) ctx.strokeRect(pad.l, phaseTop, pw, phaseH);
 
       ctx.fillStyle = '#f1f5f9';
       ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(document.getElementById('bodeTitle').value || 'Bode Magnitude Plot', pad.l + pw / 2, 24);
+      ctx.fillText(document.getElementById('bodeTitle').value || 'Bode Plot', pad.l + pw / 2, 23);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('Frequency (Hz, log scale)', pad.l + pw / 2, H - 12);
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Magnitude (dB)', pad.l + 6, magTop - 6);
+      if (showPhase) ctx.fillText('Phase (degrees)', pad.l + 6, phaseTop - 6);
+
+      ctx.textAlign = 'center';
+      ctx.fillText('Frequency (Hz, log scale)', pad.l + pw / 2, H - 10);
 
       // Legend
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillText('● Measured', pad.l + pw - 8, pad.t + 18);
-      if (overlayMode === 'filter') {
-        ctx.fillStyle = '#22c55e';
-        ctx.fillText('— Theoretical Filter', pad.l + pw - 8, pad.t + 35);
+      if (isMeasured) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('● Measured', pad.l + pw - 8, magTop + 16);
       }
+      if (hasTheory) {
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText('— Theoretical', pad.l + pw - 8, magTop + (isMeasured ? 32 : 16));
+      }
+
+      bodePlotState = { pad, pw, minLogF, fSpan, hasTheory, evalTheory, pts };
+
+      const markerLabel = markerFreq
+        ? `${mode === 'theory_rlc' ? 'f<sub>r</sub>' : 'f<sub>c</sub>'} = ${fmtEng(markerFreq, 'Hz').replace(/<button.*?<\/button>/,'')}`
+        : '';
+      const infoParts = [];
+      if (isMeasured) infoParts.push(`${pts.length} measured points`);
+      if (markerLabel) infoParts.push(markerLabel);
+      if (explicit) infoParts.push('Plot updated');
+      statusBox.innerHTML = infoParts.join(' &nbsp;|&nbsp; ');
     }
+
+    (function initBodeHover() {
+      const canvas = document.getElementById('bodeCanvas');
+      const hover = document.getElementById('bodeHover');
+      if (!canvas || !hover) return;
+      canvas.addEventListener('mousemove', e => {
+        if (!bodePlotState) return;
+        const rect = canvas.getBoundingClientRect();
+        const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const { pad, pw, minLogF, fSpan, hasTheory, evalTheory } = bodePlotState;
+        if (cx < pad.l || cx > pad.l + pw) return;
+        const lf = minLogF + ((cx - pad.l) / pw) * fSpan;
+        const f = Math.pow(10, lf);
+        let msg = `f ≈ ${fmtNum(f)} Hz`;
+        if (hasTheory) {
+          const th = evalTheory(f);
+          if (th) msg += ` | Theory: ${fmtNum(th.db)} dB, ${fmtNum(th.phase)}°`;
+        }
+        hover.textContent = msg;
+      });
+    })();
 
     function loadMod14Preset() {
       document.getElementById('bodeInput').value =
@@ -1365,7 +1647,7 @@
 5k, 10, 3.03
 10k, 10, 1.57
 20k, 10, 0.79`;
-      generateBode();
+      generateBode(true);
     }
 
     function downloadBodePNG() {
@@ -1377,10 +1659,26 @@
     }
 
     function exportBodeCSV() {
-      const pts = parseBodeRows();
-      if (!pts.length) return;
-      const lines = ['Frequency (Hz),Vin (V),Vout (V),Vout/Vin,Gain (dB)'];
-      pts.forEach(p => lines.push(`${p.f},${p.vin},${p.vout},${p.ratio.toFixed(6)},${p.db.toFixed(4)}`));
+      const mode = document.getElementById('bodeMode').value;
+      const lines = [];
+      if (mode.startsWith('measured')) {
+        const pts = parseBodeRows();
+        if (!pts.length) return;
+        lines.push('Frequency (Hz),Vin (V),Vout (V),Vout/Vin,Gain (dB),Phase (deg)');
+        pts.forEach(p => lines.push(`${p.f},${p.vin},${p.vout},${p.ratio.toFixed(6)},${p.db.toFixed(4)},${p.phase ?? ''}`));
+      } else {
+        const evalTheory = mode === 'theory_rlc' ? evalTheoryRLC : evalTheoryFilter;
+        const fmin = parseVal(document.getElementById('bodeFmin').value);
+        const fmax = parseVal(document.getElementById('bodeFmax').value);
+        if (!isFinite(fmin) || !isFinite(fmax) || fmin <= 0 || fmax <= fmin) return;
+        const minL = Math.log10(fmin), maxL = Math.log10(fmax);
+        lines.push('Frequency (Hz),|H(f)|,Gain (dB),Phase (deg)');
+        for (let i = 0; i <= 50; i++) {
+          const f = Math.pow(10, minL + (i / 50) * (maxL - minL));
+          const th = evalTheory(f);
+          if (th) lines.push(`${f.toFixed(4)},${th.ratio.toFixed(6)},${th.db.toFixed(4)},${th.phase.toFixed(3)}`);
+        }
+      }
       const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
       const a = document.createElement('a');
       a.download = 'mech1205-bode-data.csv';
@@ -1397,6 +1695,7 @@
       calcResonance(); calcFilter(); calcDB(); generateBode();
     }
     initColorSelects();
+    updateBodeUI();
     recalcAll();
   </script>
 </body>
