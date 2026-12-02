@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MECH 1205 — DC & AC Lab Calculator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    header .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    select, input, button {
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.copy-btn {
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      margin-left: 6px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .card .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .results {
+      margin-top: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.88rem;
+    }
+    .res-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid #1e293b;
+      gap: 8px;
+    }
+    .res-row:last-child { border-bottom: none; }
+    .res-label { color: var(--muted); }
+    .res-val {
+      font-family: var(--mono);
+      font-weight: 600;
+      text-align: right;
+    }
+    .check-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 0.82rem;
+      font-family: var(--mono);
+    }
+    .warn-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      font-size: 0.82rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-family: var(--mono);
+    }
+    th:first-child, td:first-child {
+      text-align: left;
+      font-family: var(--sans);
+      color: var(--muted);
+    }
+    th { color: var(--accent); font-family: var(--sans); font-weight: 600; }
+    .pill-info {
+      display: inline-block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .band-preview {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      background: #e2c799;
+      padding: 8px 14px;
+      border-radius: 8px;
+      margin: 10px 0;
+      width: fit-content;
+    }
+    .band-stripe {
+      width: 14px;
+      height: 30px;
+      border-radius: 2px;
+      border: 1px solid rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>MECH 1205 — DC &amp; AC Lab Calculator</h1>
+      <div class="sub">Accepts SI prefixes in any input: <code>p</code>, <code>n</code>, <code>u</code>, <code>m</code>, <code>k</code>, <code>M</code>, <code>G</code> (e.g. <code>4.7k</code>, <code>220u</code>, <code>1.5e-3</code>)</div>
+    </div>
+    <div class="toolbar">
+      <label style="margin:0;">Sig Figs:</label>
+      <select id="sigFigs" style="width:auto;" onchange="recalcAll()">
+        <option value="3">3</option>
+        <option value="4" selected>4</option>
+        <option value="5">5</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('dc-basics', this)">1. Ohm's Law, Power &amp; Color Code</button>
+    <button class="tab-btn" onclick="switchTab('series-parallel', this)">2. Series, Parallel &amp; Divider</button>
+    <button class="tab-btn" onclick="switchTab('thevenin', this)">3. Thévenin &amp; Max Power</button>
+    <button class="tab-btn" onclick="switchTab('time-constants', this)">4. RC &amp; RL Time Constants</button>
+    <button class="tab-btn" onclick="switchTab('ac-phasors', this)">5. AC Waveforms &amp; Phasors</button>
+    <button class="tab-btn" onclick="switchTab('resonance-filters', this)">6. Resonance, Filters &amp; Bode</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: DC BASICS -->
+    <section id="dc-basics" class="tab-panel active">
+      <div class="grid">
+        <div class="card">
+          <h2>Ohm's Law, Watt's Law &amp; Max Safe Limits</h2>
+          <div class="hint">Enter <strong>any 2</strong> of V, I, R, P (leave the other 2 blank). Optional: select resistor wattage rating to check safe V<sub>max</sub> and I<sub>max</sub>.</div>
+          <div class="form-grid">
+            <div><label>Voltage V (V)</label><input id="ohmV" type="text" placeholder="e.g. 12" oninput="calcOhm()"></div>
+            <div><label>Current I (A)</label><input id="ohmI" type="text" placeholder="e.g. 2.5m" oninput="calcOhm()"></div>
+            <div><label>Resistance R (Ω)</label><input id="ohmR" type="text" placeholder="e.g. 4.7k" oninput="calcOhm()"></div>
+            <div><label>Power P (W)</label><input id="ohmP" type="text" placeholder="e.g. 250m" oninput="calcOhm()"></div>
+            <div>
+              <label>Resistor Rating</label>
+              <select id="ohmPrating" onchange="calcOhm()">
+                <option value="0.125">1/8 W (0.125 W)</option>
+                <option value="0.25" selected>1/4 W (0.25 W)</option>
+                <option value="0.5">1/2 W (0.5 W)</option>
+                <option value="1">1 W</option>
+                <option value="2">2 W</option>
+                <option value="5">5 W</option>
+              </select>
+            </div>
+          </div>
+          <button class="secondary" onclick="clearInputs(['ohmV','ohmI','ohmR','ohmP'], calcOhm)">Clear</button>
+          <div id="ohmOut" class="results">Enter any 2 values above.</div>
+        </div>
+
+        <div class="card">
+          <h2>Percent Error &amp; Tolerance Check</h2>
+          <div class="hint">Compares measured lab values against theoretical / nominal values.</div>
+          <div class="form-grid">
+            <div><label>Theoretical / Nominal</label><input id="errTheo" type="text" value="4.7k" oninput="calcErr()"></div>
+            <div><label>Measured Value</label><input id="errMeas" type="text" value="4.63k" oninput="calcErr()"></div>
+            <div><label>Tolerance (%) (opt.)</label><input id="errTol" type="text" value="5" oninput="calcErr()"></div>
+          </div>
+          <div id="errOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>Resistor Color Code Decoder (4 &amp; 5 Band)</h2>
+          <div class="hint">Mod 1 &amp; Midterm: decode color bands to nominal resistance and min/max tolerance bounds.</div>
+          <div class="form-grid">
+            <div>
+              <label>Bands</label>
+              <select id="ccMode" onchange="updateColorUI()">
+                <option value="4" selected>4-Band</option>
+                <option value="5">5-Band</option>
+              </select>
+            </div>
+            <div><label>Band 1</label><select id="ccB1" onchange="calcColor()"></select></div>
+            <div><label>Band 2</label><select id="ccB2" onchange="calcColor()"></select></div>
+            <div id="ccB3Wrap" style="display:none;"><label>Band 3</label><select id="ccB3" onchange="calcColor()"></select></div>
+            <div><label>Multiplier</label><select id="ccMul" onchange="calcColor()"></select></div>
+            <div><label>Tolerance</label><select id="ccTol" onchange="calcColor()"></select></div>
+          </div>
+          <div class="band-preview" id="ccPreview"></div>
+          <div id="ccOut" class="results"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SERIES / PARALLEL -->
+    <section id="series-parallel" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Series Circuit Solver (with KVL Check)</h2>
+          <div class="hint">Current is identical through every resistor (I<sub>1</sub> = I<sub>2</sub> = … = I<sub>T</sub>). Enter source voltage and comma-separated resistors.</div>
+          <div class="form-grid">
+            <div><label>Source Voltage V<sub>S</sub> (V)</label><input id="serV" type="text" value="12" oninput="calcSeries()"></div>
+            <div><label>Resistors (comma-separated Ω)</label><input id="serR" type="text" value="18k, 220, 1.2k" oninput="calcSeries()"></div>
+          </div>
+          <div id="serOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>Parallel Circuit Solver (with KCL Check)</h2>
+          <div class="hint">Voltage is identical across every branch (V<sub>1</sub> = V<sub>2</sub> = … = V<sub>T</sub>). Enter source voltage and comma-separated resistors.</div>
+          <div class="form-grid">
+            <div><label>Source Voltage V<sub>S</sub> (V)</label><input id="parV" type="text" value="10" oninput="calcParallel()"></div>
+            <div><label>Resistors (comma-separated Ω)</label><input id="parR" type="text" value="15k, 220, 1.5k" oninput="calcParallel()"></div>
+            <div>
+              <label>Wattage Rating (for V<sub>max</sub>)</label>
+              <select id="parPrating" onchange="calcParallel()">
+                <option value="0.25" selected>1/4 W (0.25 W)</option>
+                <option value="0.5">1/2 W (0.5 W)</option>
+                <option value="1">1 W</option>
+              </select>
+            </div>
+          </div>
+          <div id="parOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>3-Resistor Voltage Divider Designer (Mod 4)</h2>
+          <div class="hint">Enter V<sub>S</sub>, total target current I<sub>T</sub> (or R<sub>T</sub>), and target voltage percentages for R<sub>1</sub>, R<sub>2</sub>, R<sub>3</sub>.</div>
+          <div class="form-grid">
+            <div><label>Source Voltage V<sub>S</sub> (V)</label><input id="vdV" type="text" value="15" oninput="calcDivider()"></div>
+            <div><label>Target Total Current I<sub>T</sub> (A)</label><input id="vdI" type="text" value="1m" oninput="calcDivider()"></div>
+            <div><label>% Across R<sub>1</sub></label><input id="vdP1" type="number" value="50" oninput="calcDivider()"></div>
+            <div><label>% Across R<sub>2</sub></label><input id="vdP2" type="number" value="35" oninput="calcDivider()"></div>
+            <div><label>% Across R<sub>3</sub></label><input id="vdP3" type="number" value="15" oninput="calcDivider()"></div>
+          </div>
+          <div id="vdOut" class="results"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: THEVENIN -->
+    <section id="thevenin" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>Thévenin Equivalent (Bridge / Divider) &amp; Max Power</h2>
+          <div class="hint">Classic Mod 6/7 network: V<sub>S</sub> feeding R<sub>1</sub> (series) to node A, R<sub>2</sub> (to ground), optional R<sub>3</sub> (series to load), and load R<sub>L</sub>. Set R<sub>3</sub> = 0 if not present.</div>
+          <div class="form-grid">
+            <div><label>Source V<sub>S</sub> (V)</label><input id="thV" type="text" value="10" oninput="calcThevenin()"></div>
+            <div><label>R<sub>1</sub> (Ω)</label><input id="thR1" type="text" value="1k" oninput="calcThevenin()"></div>
+            <div><label>R<sub>2</sub> (Ω)</label><input id="thR2" type="text" value="2.2k" oninput="calcThevenin()"></div>
+            <div><label>R<sub>3</sub> series out (Ω)</label><input id="thR3" type="text" value="470" oninput="calcThevenin()"></div>
+            <div><label>Load R<sub>L</sub> (Ω)</label><input id="thRL" type="text" value="1k" oninput="calcThevenin()"></div>
+          </div>
+          <div id="thOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>Empirical Thévenin from Lab Measurements</h2>
+          <div class="hint">Measure open-circuit voltage V<sub>OC</sub> (no load), then connect a known R<sub>L</sub> and measure V<sub>L</sub> to find R<sub>th</sub>.</div>
+          <div class="form-grid">
+            <div><label>Open-Circuit V<sub>OC</sub> (V)</label><input id="ethVoc" type="text" value="6.875" oninput="calcEmpThevenin()"></div>
+            <div><label>Test Load R<sub>L</sub> (Ω)</label><input id="ethRL" type="text" value="1k" oninput="calcEmpThevenin()"></div>
+            <div><label>Loaded Voltage V<sub>L</sub> (V)</label><input id="ethVL" type="text" value="3.18" oninput="calcEmpThevenin()"></div>
+          </div>
+          <div id="ethOut" class="results"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TIME CONSTANTS -->
+    <section id="time-constants" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>RC Time Constant (Mod 9)</h2>
+          <div class="hint">Computes τ = RC, 5τ, recommended square-wave frequency (5τ high / 5τ low), 1τ–5τ values, and back-calculates C from measured t<sub>95%</sub>.</div>
+          <div class="form-grid">
+            <div><label>Resistance R (Ω)</label><input id="rcR" type="text" value="10k" oninput="calcRC()"></div>
+            <div><label>Capacitance C (F)</label><input id="rcC" type="text" value="100n" oninput="calcRC()"></div>
+            <div><label>Step Voltage V<sub>S</sub> (V)</label><input id="rcV" type="text" value="10" oninput="calcRC()"></div>
+            <div><label>Measured t<sub>95%</sub> (s) (opt.)</label><input id="rcT95" type="text" value="3m" oninput="calcRC()"></div>
+          </div>
+          <div id="rcOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>RL Time Constant (Mod 9)</h2>
+          <div class="hint">Computes τ = L/R, 5τ, 1τ–5τ current &amp; voltages, and back-calculates L from measured t<sub>95%</sub>.</div>
+          <div class="form-grid">
+            <div><label>Total Resistance R (Ω)</label><input id="rlR" type="text" value="100" oninput="calcRL()"></div>
+            <div><label>Inductance L (H)</label><input id="rlL" type="text" value="10m" oninput="calcRL()"></div>
+            <div><label>Step Voltage V<sub>S</sub> (V)</label><input id="rlV" type="text" value="1" oninput="calcRL()"></div>
+            <div><label>Measured t<sub>95%</sub> (s) (opt.)</label><input id="rlT95" type="text" value="300u" oninput="calcRL()"></div>
+          </div>
+          <div id="rlOut" class="results"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: AC & PHASORS -->
+    <section id="ac-phasors" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>AC Waveform &amp; 50 Ω Loading Converter (Mod 10)</h2>
+          <div class="hint">Enter any one amplitude (V<sub>pp</sub>, V<sub>p</sub>, or V<sub>rms</sub>) and frequency. Optional: check 50 Ω generator output loading into R<sub>load</sub>.</div>
+          <div class="form-grid">
+            <div>
+              <label>Input Type</label>
+              <select id="acType" onchange="calcACWave()">
+                <option value="vpp" selected>Vpp (Peak-to-Peak)</option>
+                <option value="vp">Vp (Peak)</option>
+                <option value="vrms">Vrms (RMS)</option>
+              </select>
+            </div>
+            <div><label>Amplitude (V)</label><input id="acAmp" type="text" value="10" oninput="calcACWave()"></div>
+            <div><label>Frequency f (Hz)</label><input id="acFreq" type="text" value="1k" oninput="calcACWave()"></div>
+            <div><label>Load R<sub>L</sub> (Ω) (50Ω test)</label><input id="acRL" type="text" value="1k" oninput="calcACWave()"></div>
+          </div>
+          <div id="acWaveOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>Series RLC AC Phasor Solver (Mod 11–13)</h2>
+          <div class="hint">Set L = 0 for RC circuit, or C = 0 (open/omit) for RL circuit. Computes X<sub>L</sub>, X<sub>C</sub>, Z<sub>T</sub>, I<sub>T</sub>, component phasor voltages, power, and KVL phasor check.</div>
+          <div class="form-grid">
+            <div><label>Frequency f (Hz)</label><input id="rlcF" type="text" value="1k" oninput="calcSeriesRLC()"></div>
+            <div><label>Source V<sub>S</sub> (V<sub>rms</sub> or V<sub>pp</sub>)</label><input id="rlcV" type="text" value="10" oninput="calcSeriesRLC()"></div>
+            <div><label>R (Ω)</label><input id="rlcR" type="text" value="1k" oninput="calcSeriesRLC()"></div>
+            <div><label>L (H) (0 if none)</label><input id="rlcL" type="text" value="100m" oninput="calcSeriesRLC()"></div>
+            <div><label>C (F) (0 if none)</label><input id="rlcC" type="text" value="100n" oninput="calcSeriesRLC()"></div>
+          </div>
+          <div id="rlcOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>Complex Number Calculator (Rect ↔ Polar)</h2>
+          <div class="hint">Enter numbers as <code>a + jb</code> (e.g. <code>1k - j500</code>) or polar <code>mag @ deg</code> (e.g. <code>1.2k @ -30</code>).</div>
+          <div class="form-grid">
+            <div><label>Complex A</label><input id="cxA" type="text" value="1k - j1.59k" oninput="calcComplex()"></div>
+            <div>
+              <label>Operation</label>
+              <select id="cxOp" onchange="calcComplex()">
+                <option value="add">A + B</option>
+                <option value="sub">A - B</option>
+                <option value="mul">A × B</option>
+                <option value="div" selected>A ÷ B</option>
+                <option value="par">A ∥ B (Parallel)</option>
+              </select>
+            </div>
+            <div><label>Complex B</label><input id="cxB" type="text" value="10 @ 0" oninput="calcComplex()"></div>
+          </div>
+          <div id="cxOut" class="results"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: RESONANCE & FILTERS -->
+    <section id="resonance-filters" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h2>RLC Resonance Calculator (Mod 14)</h2>
+          <div class="hint">Computes resonant frequency f<sub>r</sub> = 1 / (2π√(LC)), X<sub>L</sub> = X<sub>C</sub>, Q, bandwidth BW, and −3 dB half-power frequencies.</div>
+          <div class="form-grid">
+            <div>
+              <label>Topology</label>
+              <select id="resTopo" onchange="calcResonance()">
+                <option value="series" selected>Series RLC</option>
+                <option value="parallel">Parallel RLC</option>
+              </select>
+            </div>
+            <div><label>Resistance R (Ω)</label><input id="resR" type="text" value="100" oninput="calcResonance()"></div>
+            <div><label>Inductance L (H)</label><input id="resL" type="text" value="10m" oninput="calcResonance()"></div>
+            <div><label>Capacitance C (F)</label><input id="resC" type="text" value="100n" oninput="calcResonance()"></div>
+          </div>
+          <div id="resOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>RC / RL Filter &amp; Bode Gain Calculator (Mod 14)</h2>
+          <div class="hint">Computes cutoff frequency f<sub>c</sub>, gain |H(f)|, dB gain (20·log<sub>10</sub>|H|), and phase shift at test frequency f.</div>
+          <div class="form-grid">
+            <div>
+              <label>Filter Type</label>
+              <select id="fltType" onchange="calcFilter()">
+                <option value="rc_lp" selected>RC Low-Pass</option>
+                <option value="rc_hp">RC High-Pass</option>
+                <option value="rl_lp">RL Low-Pass</option>
+                <option value="rl_hp">RL High-Pass</option>
+              </select>
+            </div>
+            <div><label>R (Ω)</label><input id="fltR" type="text" value="1k" oninput="calcFilter()"></div>
+            <div><label>C (F) or L (H)</label><input id="fltLC" type="text" value="100n" oninput="calcFilter()"></div>
+            <div><label>Test Frequency f (Hz)</label><input id="fltF" type="text" value="2k" oninput="calcFilter()"></div>
+          </div>
+          <div id="fltOut" class="results"></div>
+        </div>
+
+        <div class="card">
+          <h2>Quick Bode dB Gain Converter</h2>
+          <div class="hint">Convert measured V<sub>in</sub> and V<sub>out</sub> directly into linear gain and dB for Bode plots.</div>
+          <div class="form-grid">
+            <div><label>V<sub>in</sub> (V)</label><input id="dbVin" type="text" value="10" oninput="calcDB()"></div>
+            <div><label>V<sub>out</sub> (V)</label><input id="dbVout" type="text" value="7.07" oninput="calcDB()"></div>
+          </div>
+          <div id="dbOut" class="results"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ---------- SI PARSING & ENGINEERING NOTATION ----------
+    const PREFIXES = {
+      p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3,
+      k: 1e3, K: 1e3, M: 1e6, G: 1e9
+    };
+    const ENG_MAP = [
+      { exp: -12, sym: 'p' },
+      { exp: -9,  sym: 'n' },
+      { exp: -6,  sym: 'μ' },
+      { exp: -3,  sym: 'm' },
+      { exp: 0,   sym: ''  },
+      { exp: 3,   sym: 'k' },
+      { exp: 6,   sym: 'M' },
+      { exp: 9,   sym: 'G' }
+    ];
+    const SUP = { '-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+    function toSup(n) {
+      return String(n).split('').map(c => SUP[c] || c).join('');
+    }
+    function parseVal(str) {
+      if (str === null || str === undefined) return NaN;
+      const s = String(str).trim().replace(/,/g, '');
+      if (!s) return NaN;
+      const last = s[s.length - 1];
+      if (PREFIXES[last] && !isNaN(Number(s.slice(0, -1)))) {
+        return Number(s.slice(0, -1)) * PREFIXES[last];
+      }
+      return Number(s);
+    }
+    function getSig() {
+      return Number(document.getElementById('sigFigs').value) || 4;
+    }
+    function fmtEng(val, unit = '') {
+      if (!isFinite(val)) return '—';
+      if (val === 0) return `0 ${unit} (0 × 10⁰ ${unit})`.trim();
+      const sig = getSig();
+      const abs = Math.abs(val);
+      let exp3 = Math.floor(Math.log10(abs) / 3) * 3;
+      if (exp3 < -12) exp3 = -12;
+      if (exp3 > 9) exp3 = 9;
+      const mant = val / Math.pow(10, exp3);
+      const mantStr = Number(mant.toPrecision(sig)).toString();
+      const entry = ENG_MAP.find(e => e.exp === exp3) || { exp: 0, sym: '' };
+      const canvasSym = entry.sym === 'μ' ? 'u' : entry.sym;
+      const compact = `${mantStr}${canvasSym}`;
+      const si = `${mantStr} ${entry.sym}${unit}`.trim();
+      const pow10 = `${mantStr} × 10${toSup(exp3)} ${unit}`.trim();
+      return `${si} (${pow10}) <button class="copy-btn" onclick="copyText('${compact}')">Copy ${compact}</button>`;
+    }
+    function fmtNum(val, suffix = '') {
+      if (!isFinite(val)) return '—';
+      return `${Number(val.toPrecision(getSig()))}${suffix}`;
+    }
+    function copyText(txt) {
+      navigator.clipboard?.writeText(txt);
+    }
+    function row(label, htmlVal) {
+      return `<div class="res-row"><span class="res-label">${label}</span><span class="res-val">${htmlVal}</span></div>`;
+    }
+    function clearInputs(ids, fn) {
+      ids.forEach(id => document.getElementById(id).value = '');
+      fn();
+    }
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // ---------- TAB 1: OHM'S LAW ----------
+    function calcOhm() {
+      let V = parseVal(document.getElementById('ohmV').value);
+      let I = parseVal(document.getElementById('ohmI').value);
+      let R = parseVal(document.getElementById('ohmR').value);
+      let P = parseVal(document.getElementById('ohmP').value);
+      const Prating = Number(document.getElementById('ohmPrating').value);
+      const known = [!isNaN(V), !isNaN(I), !isNaN(R), !isNaN(P)].filter(Boolean).length;
+      const out = document.getElementById('ohmOut');
+      if (known < 2) { out.innerHTML = 'Enter any 2 values above.'; return; }
+      if (known > 2) { out.innerHTML = '<div class="warn-box">Please leave 2 fields blank so the solver knows which 2 values are given.</div>'; return; }
+
+      if (!isNaN(V) && !isNaN(I)) { R = V / I; P = V * I; }
+      else if (!isNaN(V) && !isNaN(R)) { I = V / R; P = (V * V) / R; }
+      else if (!isNaN(V) && !isNaN(P)) { I = P / V; R = (V * V) / P; }
+      else if (!isNaN(I) && !isNaN(R)) { V = I * R; P = I * I * R; }
+      else if (!isNaN(I) && !isNaN(P)) { V = P / I; R = P / (I * I); }
+      else if (!isNaN(R) && !isNaN(P)) { V = Math.sqrt(P * R); I = Math.sqrt(P / R); }
+
+      const vmax = Math.sqrt(Prating * R);
+      const imax = Math.sqrt(Prating / R);
+      let html = row('Voltage (V)', fmtEng(V, 'V'))
+               + row('Current (I)', fmtEng(I, 'A'))
+               + row('Resistance (R)', fmtEng(R, 'Ω'))
+               + row('Power (P)', fmtEng(P, 'W'))
+               + row(`Max Safe V (${Prating} W)`, fmtEng(vmax, 'V'))
+               + row(`Max Safe I (${Prating} W)`, fmtEng(imax, 'A'));
+      if (P > Prating) {
+        html += `<div class="warn-box">Warning: Power (${fmtNum(P, ' W')}) exceeds the ${Prating} W resistor rating!</div>`;
+      }
+      out.innerHTML = html;
+    }
+
+    function calcErr() {
+      const t = parseVal(document.getElementById('errTheo').value);
+      const m = parseVal(document.getElementById('errMeas').value);
+      const tol = parseVal(document.getElementById('errTol').value);
+      const out = document.getElementById('errOut');
+      if (isNaN(t) || isNaN(m) || t === 0) { out.innerHTML = 'Enter valid Theoretical and Measured values.'; return; }
+      const err = (Math.abs(m - t) / Math.abs(t)) * 100;
+      const signed = ((m - t) / t) * 100;
+      let html = row('Absolute % Error', `${fmtNum(err, '%')}`)
+               + row('Signed % Difference', `${signed >= 0 ? '+' : ''}${fmtNum(signed, '%')}`);
+      if (!isNaN(tol)) {
+        const min = t * (1 - tol / 100), max = t * (1 + tol / 100);
+        html += row(`Tolerance Bounds (±${tol}%)`, `${fmtEng(min, '')} to ${fmtEng(max, '')}`);
+        html += err <= tol
+          ? `<div class="check-box">PASS: Within ±${tol}% tolerance.</div>`
+          : `<div class="warn-box">OUT OF TOLERANCE: Exceeds ±${tol}%.</div>`;
+      }
+      out.innerHTML = html;
+    }
+
+    // ---------- COLOR CODE ----------
+    const CC_COLORS = [
+      { name: 'Black',  val: 0, mul: 1,     tol: null, hex: '#111827' },
+      { name: 'Brown',  val: 1, mul: 10,    tol: 1,    hex: '#78350f' },
+      { name: 'Red',    val: 2, mul: 100,   tol: 2,    hex: '#dc2626' },
+      { name: 'Orange', val: 3, mul: 1e3,   tol: null, hex: '#f97316' },
+      { name: 'Yellow', val: 4, mul: 1e4,   tol: null, hex: '#eab308' },
+      { name: 'Green',  val: 5, mul: 1e5,   tol: 0.5,  hex: '#16a34a' },
+      { name: 'Blue',   val: 6, mul: 1e6,   tol: 0.25, hex: '#2563eb' },
+      { name: 'Violet', val: 7, mul: 1e7,   tol: 0.1,  hex: '#7c3aed' },
+      { name: 'Gray',   val: 8, mul: 1e8,   tol: 0.05, hex: '#64748b' },
+      { name: 'White',  val: 9, mul: 1e9,   tol: null, hex: '#f8fafc' },
+      { name: 'Gold',   val: null, mul: 0.1,  tol: 5,  hex: '#d97706' },
+      { name: 'Silver', val: null, mul: 0.01, tol: 10, hex: '#cbd5e1' }
+    ];
+    function initColorSelects() {
+      const digits = CC_COLORS.filter(c => c.val !== null);
+      ['ccB1','ccB2','ccB3'].forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = digits.filter(c => idx > 0 || c.val > 0)
+          .map(c => `<option value="${c.val}" data-hex="${c.hex}">${c.name} (${c.val})</option>`).join('');
+      });
+      document.getElementById('ccB1').value = '4';
+      document.getElementById('ccB2').value = '7';
+      document.getElementById('ccB3').value = '0';
+      document.getElementById('ccMul').innerHTML = CC_COLORS.map((c, i) => `<option value="${i}" ${c.name==='Red'?'selected':''}>${c.name} (×${c.mul})</option>`).join('');
+      document.getElementById('ccTol').innerHTML = CC_COLORS.filter(c => c.tol !== null)
+        .map(c => `<option value="${c.tol}" data-hex="${c.hex}" ${c.name==='Gold'?'selected':''}>${c.name} (±${c.tol}%)</option>`).join('');
+      calcColor();
+    }
+    function updateColorUI() {
+      const m = document.getElementById('ccMode').value;
+      document.getElementById('ccB3Wrap').style.display = m === '5' ? 'block' : 'none';
+      calcColor();
+    }
+    function calcColor() {
+      const mode = document.getElementById('ccMode').value;
+      const b1 = Number(document.getElementById('ccB1').value);
+      const b2 = Number(document.getElementById('ccB2').value);
+      const b3 = Number(document.getElementById('ccB3').value);
+      const mulObj = CC_COLORS[Number(document.getElementById('ccMul').value)];
+      const tol = Number(document.getElementById('ccTol').value);
+      const sig = mode === '4' ? (b1 * 10 + b2) : (b1 * 100 + b2 * 10 + b3);
+      const R = sig * mulObj.mul;
+      const min = R * (1 - tol / 100), max = R * (1 + tol / 100);
+      const stripes = [
+        CC_COLORS.find(c => c.val === b1).hex,
+        CC_COLORS.find(c => c.val === b2).hex,
+        ...(mode === '5' ? [CC_COLORS.find(c => c.val === b3).hex] : []),
+        mulObj.hex,
+        CC_COLORS.find(c => c.tol === tol).hex
+      ];
+      document.getElementById('ccPreview').innerHTML = stripes.map(h => `<div class="band-stripe" style="background:${h}"></div>`).join('');
+      document.getElementById('ccOut').innerHTML =
+        row('Nominal Resistance', fmtEng(R, 'Ω')) +
+        row('Tolerance', `±${tol}%`) +
+        row('Min Acceptable', fmtEng(min, 'Ω')) +
+        row('Max Acceptable', fmtEng(max, 'Ω'));
+    }
+
+    // ---------- TAB 2: SERIES / PARALLEL / DIVIDER ----------
+    function parseList(str) {
+      return str.split(',').map(s => parseVal(s)).filter(v => !isNaN(v) && v > 0);
+    }
+    function calcSeries() {
+      const V = parseVal(document.getElementById('serV').value);
+      const rs = parseList(document.getElementById('serR').value);
+      const out = document.getElementById('serOut');
+      if (isNaN(V) || rs.length === 0) { out.innerHTML = 'Enter V<sub>S</sub> and at least one resistor.'; return; }
+      const RT = rs.reduce((a, b) => a + b, 0);
+      const IT = V / RT;
+      const PT = V * IT;
+      let sumV = 0, rows = '';
+      rs.forEach((r, i) => {
+        const vn = IT * r, pn = IT * vn;
+        sumV += vn;
+        rows += `<tr><td>R<sub>${i+1}</sub></td><td>${fmtEng(r,'Ω')}</td><td>${fmtEng(vn,'V')}</td><td>${fmtEng(IT,'A')}</td><td>${fmtEng(pn,'W')}</td></tr>`;
+      });
+      out.innerHTML =
+        row('Total Resistance R<sub>T</sub>', fmtEng(RT, 'Ω')) +
+        row('Total Current I<sub>T</sub> (constant)', fmtEng(IT, 'A')) +
+        row('Total Power P<sub>T</sub>', fmtEng(PT, 'W')) +
+        `<table><thead><tr><th>Comp</th><th>R</th><th>V<sub>drop</sub></th><th>I</th><th>P</th></tr></thead><tbody>${rows}</tbody></table>` +
+        `<div class="check-box">KVL Check: ΣV = ${fmtNum(sumV,' V')} vs V<sub>S</sub> = ${fmtNum(V,' V')} | Ohm Check: V<sub>S</sub> / I<sub>T</sub> = ${fmtNum(V/IT,' Ω')}</div>`;
+    }
+    function calcParallel() {
+      const V = parseVal(document.getElementById('parV').value);
+      const rs = parseList(document.getElementById('parR').value);
+      const Prating = Number(document.getElementById('parPrating').value);
+      const out = document.getElementById('parOut');
+      if (isNaN(V) || rs.length === 0) { out.innerHTML = 'Enter V<sub>S</sub> and at least one resistor.'; return; }
+      const invSum = rs.reduce((a, r) => a + 1 / r, 0);
+      const RT = 1 / invSum;
+      const IT = V / RT;
+      const PT = V * IT;
+      let sumI = 0, rows = '';
+      rs.forEach((r, i) => {
+        const in_ = V / r, pn = V * in_;
+        sumI += in_;
+        rows += `<tr><td>R<sub>${i+1}</sub></td><td>${fmtEng(r,'Ω')}</td><td>${fmtEng(V,'V')}</td><td>${fmtEng(in_,'A')}</td><td>${fmtEng(pn,'W')}</td></tr>`;
+      });
+      const minR = Math.min(...rs);
+      const vmax = Math.sqrt(Prating * minR);
+      out.innerHTML =
+        row('Total Resistance R<sub>T</sub>', fmtEng(RT, 'Ω')) +
+        row('Total Current I<sub>T</sub>', fmtEng(IT, 'A')) +
+        row('Total Power P<sub>T</sub>', fmtEng(PT, 'W')) +
+        row(`Bank Max Safe V (${Prating} W, lowest R)`, fmtEng(vmax, 'V')) +
+        `<table><thead><tr><th>Branch</th><th>R</th><th>V</th><th>I<sub>branch</sub></th><th>P</th></tr></thead><tbody>${rows}</tbody></table>` +
+        `<div class="check-box">KCL Check: ΣI = ${fmtNum(sumI,' A')} vs I<sub>T</sub> = ${fmtNum(IT,' A')} | Ohm Check: V<sub>S</sub> / I<sub>T</sub> = ${fmtNum(V/IT,' Ω')}</div>`;
+    }
+    function calcDivider() {
+      const V = parseVal(document.getElementById('vdV').value);
+      const I = parseVal(document.getElementById('vdI').value);
+      const p1 = Number(document.getElementById('vdP1').value);
+      const p2 = Number(document.getElementById('vdP2').value);
+      const p3 = Number(document.getElementById('vdP3').value);
+      const out = document.getElementById('vdOut');
+      if (isNaN(V) || isNaN(I) || I <= 0) { out.innerHTML = 'Enter valid V<sub>S</sub> and I<sub>T</sub>.'; return; }
+      const RT = V / I;
+      const sumP = p1 + p2 + p3;
+      const warn = Math.abs(sumP - 100) > 0.01 ? `<div class="warn-box">Percentages sum to ${sumP}% (should be 100%).</div>` : '';
+      out.innerHTML =
+        row('Total Resistance R<sub>T</sub>', fmtEng(RT, 'Ω')) +
+        row(`R<sub>1</sub> (${p1}% = ${fmtNum(V*p1/100,' V')})`, fmtEng(RT * p1 / 100, 'Ω')) +
+        row(`R<sub>2</sub> (${p2}% = ${fmtNum(V*p2/100,' V')})`, fmtEng(RT * p2 / 100, 'Ω')) +
+        row(`R<sub>3</sub> (${p3}% = ${fmtNum(V*p3/100,' V')})`, fmtEng(RT * p3 / 100, 'Ω')) +
+        warn;
+    }
+
+    // ---------- TAB 3: THEVENIN ----------
+    function calcThevenin() {
+      const V = parseVal(document.getElementById('thV').value);
+      const R1 = parseVal(document.getElementById('thR1').value);
+      const R2 = parseVal(document.getElementById('thR2').value);
+      const R3 = parseVal(document.getElementById('thR3').value) || 0;
+      const RL = parseVal(document.getElementById('thRL').value);
+      const out = document.getElementById('thOut');
+      if ([V, R1, R2, RL].some(isNaN)) { out.innerHTML = 'Enter valid values.'; return; }
+      const Vth = V * (R2 / (R1 + R2));
+      const Rth = ((R1 * R2) / (R1 + R2)) + R3;
+      const IL = Vth / (Rth + RL);
+      const VL = IL * RL;
+      const PL = IL * VL;
+      const Pmax = (Vth * Vth) / (4 * Rth);
+      out.innerHTML =
+        row('V<sub>th</sub> (Open-Circuit)', fmtEng(Vth, 'V')) +
+        row('R<sub>th</sub> (Equivalent)', fmtEng(Rth, 'Ω')) +
+        row('Load Current I<sub>L</sub>', fmtEng(IL, 'A')) +
+        row('Load Voltage V<sub>L</sub>', fmtEng(VL, 'V')) +
+        row('Load Power P<sub>L</sub>', fmtEng(PL, 'W')) +
+        row('Max Possible Power (at R<sub>L</sub> = R<sub>th</sub>)', fmtEng(Pmax, 'W'));
+    }
+    function calcEmpThevenin() {
+      const Voc = parseVal(document.getElementById('ethVoc').value);
+      const RL = parseVal(document.getElementById('ethRL').value);
+      const VL = parseVal(document.getElementById('ethVL').value);
+      const out = document.getElementById('ethOut');
+      if ([Voc, RL, VL].some(isNaN) || VL <= 0 || VL >= Voc) {
+        out.innerHTML = 'Ensure 0 &lt; V<sub>L</sub> &lt; V<sub>OC</sub> and R<sub>L</sub> &gt; 0.';
+        return;
+      }
+      const Rth = RL * (Voc / VL - 1);
+      const Pmax = (Voc * Voc) / (4 * Rth);
+      out.innerHTML =
+        row('V<sub>th</sub> (= V<sub>OC</sub>)', fmtEng(Voc, 'V')) +
+        row('R<sub>th</sub>', fmtEng(Rth, 'Ω')) +
+        row('Max Power Transfer (at R<sub>L</sub> = R<sub>th</sub>)', fmtEng(Pmax, 'W'));
+    }
+
+    // ---------- TAB 4: TIME CONSTANTS ----------
+    function calcRC() {
+      const R = parseVal(document.getElementById('rcR').value);
+      const C = parseVal(document.getElementById('rcC').value);
+      const V = parseVal(document.getElementById('rcV').value);
+      const t95 = parseVal(document.getElementById('rcT95').value);
+      const out = document.getElementById('rcOut');
+      if ([R, C, V].some(isNaN)) { out.innerHTML = 'Enter valid R, C, V<sub>S</sub>.'; return; }
+      const tau = R * C;
+      const freq = 1 / (10 * tau);
+      let rows = '';
+      for (let k = 1; k <= 5; k++) {
+        const t = k * tau;
+        const vcChg = V * (1 - Math.exp(-k));
+        const vrChg = V * Math.exp(-k);
+        const vcDis = V * Math.exp(-k);
+        rows += `<tr><td>${k}τ</td><td>${fmtEng(t,'s')}</td><td>${fmtEng(vcChg,'V')}</td><td>${fmtEng(vrChg,'V')}</td><td>${fmtEng(vcDis,'V')}</td></tr>`;
+      }
+      let html =
+        row('Time Constant τ = RC', fmtEng(tau, 's')) +
+        row('5τ (Full Charge/Discharge)', fmtEng(5 * tau, 's')) +
+        row('Square-Wave f (5τ high / 5τ low)', fmtEng(freq, 'Hz'));
+      if (!isNaN(t95) && t95 > 0) {
+        const cExact = -t95 / (R * Math.log(1 - 0.95));
+        const cApprox = t95 / (3 * R);
+        html += row('Back-Calc C (exact 95%)', fmtEng(cExact, 'F'));
+        html += row('Back-Calc C (t<sub>95%</sub> / 3R)', fmtEng(cApprox, 'F'));
+      }
+      html += `<table><thead><tr><th>Time</th><th>t</th><th>V<sub>C</sub> (Chg)</th><th>V<sub>R</sub> (Chg)</th><th>V<sub>C</sub> (Dis)</th></tr></thead><tbody>${rows}</tbody></table>`;
+      out.innerHTML = html;
+    }
+    function calcRL() {
+      const R = parseVal(document.getElementById('rlR').value);
+      const L = parseVal(document.getElementById('rlL').value);
+      const V = parseVal(document.getElementById('rlV').value);
+      const t95 = parseVal(document.getElementById('rlT95').value);
+      const out = document.getElementById('rlOut');
+      if ([R, L, V].some(isNaN) || R <= 0) { out.innerHTML = 'Enter valid R, L, V<sub>S</sub>.'; return; }
+      const tau = L / R;
+      const Imax = V / R;
+      const freq = 1 / (10 * tau);
+      let rows = '';
+      for (let k = 1; k <= 5; k++) {
+        const t = k * tau;
+        const iChg = Imax * (1 - Math.exp(-k));
+        const vrChg = iChg * R;
+        const vlChg = V * Math.exp(-k);
+        rows += `<tr><td>${k}τ</td><td>${fmtEng(t,'s')}</td><td>${fmtEng(iChg,'A')}</td><td>${fmtEng(vrChg,'V')}</td><td>${fmtEng(vlChg,'V')}</td></tr>`;
+      }
+      let html =
+        row('Time Constant τ = L / R', fmtEng(tau, 's')) +
+        row('5τ (Full Rise/Decay)', fmtEng(5 * tau, 's')) +
+        row('Final Steady Current I<sub>max</sub>', fmtEng(Imax, 'A')) +
+        row('Square-Wave f (5τ high / 5τ low)', fmtEng(freq, 'Hz'));
+      if (!isNaN(t95) && t95 > 0) {
+        const lExact = -(t95 * R) / Math.log(1 - 0.95);
+        const lApprox = (t95 * R) / 3;
+        html += row('Back-Calc L (exact 95%)', fmtEng(lExact, 'H'));
+        html += row('Back-Calc L (t<sub>95%</sub>·R / 3)', fmtEng(lApprox, 'H'));
+      }
+      html += `<table><thead><tr><th>Time</th><th>t</th><th>I<sub>L</sub> (Rise)</th><th>V<sub>R</sub> (Rise)</th><th>V<sub>L</sub> (Rise)</th></tr></thead><tbody>${rows}</tbody></table>`;
+      out.innerHTML = html;
+    }
+
+    // ---------- TAB 5: AC & PHASORS ----------
+    function calcACWave() {
+      const type = document.getElementById('acType').value;
+      const amp = parseVal(document.getElementById('acAmp').value);
+      const f = parseVal(document.getElementById('acFreq').value);
+      const rl = parseVal(document.getElementById('acRL').value);
+      const out = document.getElementById('acWaveOut');
+      if (isNaN(amp) || isNaN(f) || f <= 0) { out.innerHTML = 'Enter valid amplitude and frequency.'; return; }
+      let vpp, vp, vrms;
+      if (type === 'vpp') { vpp = amp; vp = amp / 2; vrms = vp / Math.SQRT2; }
+      else if (type === 'vp') { vp = amp; vpp = 2 * amp; vrms = vp / Math.SQRT2; }
+      else { vrms = amp; vp = amp * Math.SQRT2; vpp = 2 * vp; }
+      let html =
+        row('Peak-to-Peak (V<sub>pp</sub>)', fmtEng(vpp, 'V')) +
+        row('Peak (V<sub>p</sub>)', fmtEng(vp, 'V')) +
+        row('RMS (V<sub>rms</sub>)', fmtEng(vrms, 'V')) +
+        row('Period (T = 1/f)', fmtEng(1 / f, 's')) +
+        row('Angular Freq (ω = 2πf)', fmtEng(2 * Math.PI * f, 'rad/s'));
+      if (!isNaN(rl) && rl > 0) {
+        const vLoaded50 = vpp * (rl / (50 + rl));
+        html += row('50 Ω Output Mode into R<sub>L</sub> (V<sub>pp</sub>)', fmtEng(vLoaded50, 'V'));
+      }
+      out.innerHTML = html;
+    }
+
+    function fmtPolar(re, im, unit) {
+      const mag = Math.hypot(re, im);
+      const deg = Math.atan2(im, re) * (180 / Math.PI);
+      return `${fmtEng(mag, unit)} ∠ ${fmtNum(deg, '°')}`;
+    }
+    function calcSeriesRLC() {
+      const f = parseVal(document.getElementById('rlcF').value);
+      const V = parseVal(document.getElementById('rlcV').value);
+      const R = parseVal(document.getElementById('rlcR').value) || 0;
+      const L = parseVal(document.getElementById('rlcL').value) || 0;
+      const C = parseVal(document.getElementById('rlcC').value) || 0;
+      const out = document.getElementById('rlcOut');
+      if (isNaN(f) || f <= 0 || isNaN(V)) { out.innerHTML = 'Enter valid frequency and voltage.'; return; }
+      const XL = 2 * Math.PI * f * L;
+      const XC = C > 0 ? 1 / (2 * Math.PI * f * C) : 0;
+      const Xnet = XL - XC;
+      const Zmag = Math.hypot(R, Xnet);
+      const Zdeg = Math.atan2(Xnet, R) * (180 / Math.PI);
+      // I = V∠0 / Z∠Zdeg
+      const Imag = V / Zmag;
+      const Ideg = -Zdeg;
+      const Irad = Ideg * Math.PI / 180;
+      const Ire = Imag * Math.cos(Irad), Iim = Imag * Math.sin(Irad);
+
+      const VRmag = Imag * R, VRdeg = Ideg;
+      const VLmag = Imag * XL, VLdeg = Ideg + 90;
+      const VCmag = Imag * XC, VCdeg = Ideg - 90;
+
+      // KVL sum check
+      const sumRe = VRmag * Math.cos(VRdeg*Math.PI/180) + VLmag * Math.cos(VLdeg*Math.PI/180) + VCmag * Math.cos(VCdeg*Math.PI/180);
+      const sumIm = VRmag * Math.sin(VRdeg*Math.PI/180) + VLmag * Math.sin(VLdeg*Math.PI/180) + VCmag * Math.sin(VCdeg*Math.PI/180);
+
+      const pf = Math.cos(Zdeg * Math.PI / 180);
+      const P = V * Imag * pf;
+
+      out.innerHTML =
+        row('Inductive Reactance X<sub>L</sub>', fmtEng(XL, 'Ω')) +
+        row('Capacitive Reactance X<sub>C</sub>', fmtEng(XC, 'Ω')) +
+        row('Impedance Z<sub>T</sub> (Rect)', `${fmtNum(R)} ${Xnet>=0?'+':'-'} j${fmtNum(Math.abs(Xnet))} Ω`) +
+        row('Impedance Z<sub>T</sub> (Polar)', `${fmtEng(Zmag,'Ω')} ∠ ${fmtNum(Zdeg,'°')}`) +
+        row('Total Current I<sub>T</sub>', `${fmtEng(Imag,'A')} ∠ ${fmtNum(Ideg,'°')}`) +
+        row('V<sub>R</sub>', `${fmtEng(VRmag,'V')} ∠ ${fmtNum(VRdeg,'°')}`) +
+        row('V<sub>L</sub>', `${fmtEng(VLmag,'V')} ∠ ${fmtNum(VLdeg,'°')}`) +
+        row('V<sub>C</sub>', `${fmtEng(VCmag,'V')} ∠ ${fmtNum(VCdeg,'°')}`) +
+        row('Power Factor (cos θ)', fmtNum(pf)) +
+        row('Real Power P (if V<sub>rms</sub>)', fmtEng(P, 'W')) +
+        `<div class="check-box">KVL Phasor Check: ΣV = ${fmtNum(Math.hypot(sumRe,sumIm),' V')} ∠ ${fmtNum(Math.atan2(sumIm,sumRe)*180/Math.PI,'°')} vs V<sub>S</sub> = ${fmtNum(V,' V')} ∠ 0°</div>`;
+    }
+
+    function parseComplex(str) {
+      const s = str.trim().replace(/\s+/g, '');
+      if (!s) return null;
+      if (s.includes('@') || s.includes('∠')) {
+        const parts = s.split(/[@∠]/);
+        const mag = parseVal(parts[0]);
+        const deg = Number(parts[1]);
+        if (isNaN(mag) || isNaN(deg)) return null;
+        const rad = deg * Math.PI / 180;
+        return { re: mag * Math.cos(rad), im: mag * Math.sin(rad) };
+      }
+      // Rectangular: e.g. 1k-j500 or -j500 or 1k
+      const m = s.match(/^([+-]?[^+-j]+)?([+-]?j[^+-]+)?$/i);
+      if (s.toLowerCase().includes('j')) {
+        const idx = s.search(/[+-]?j/i);
+        const rePart = s.slice(0, idx);
+        const imPart = s.slice(idx).replace(/j/i, '');
+        const re = rePart ? parseVal(rePart) : 0;
+        const im = (imPart === '' || imPart === '+') ? 1 : (imPart === '-' ? -1 : parseVal(imPart));
+        if (isNaN(re) || isNaN(im)) return null;
+        return { re, im };
+      }
+      const re = parseVal(s);
+      return isNaN(re) ? null : { re, im: 0 };
+    }
+    function calcComplex() {
+      const A = parseComplex(document.getElementById('cxA').value);
+      const B = parseComplex(document.getElementById('cxB').value);
+      const op = document.getElementById('cxOp').value;
+      const out = document.getElementById('cxOut');
+      if (!A || !B) { out.innerHTML = 'Use "a + jb" or "mag @ deg".'; return; }
+      let R;
+      if (op === 'add') R = { re: A.re + B.re, im: A.im + B.im };
+      else if (op === 'sub') R = { re: A.re - B.re, im: A.im - B.im };
+      else if (op === 'mul') R = { re: A.re*B.re - A.im*B.im, im: A.re*B.im + A.im*B.re };
+      else if (op === 'div') {
+        const d = B.re*B.re + B.im*B.im;
+        R = { re: (A.re*B.re + A.im*B.im)/d, im: (A.im*B.re - A.re*B.im)/d };
+      } else {
+        // A || B = (A*B)/(A+B)
+        const num = { re: A.re*B.re - A.im*B.im, im: A.re*B.im + A.im*B.re };
+        const den = { re: A.re + B.re, im: A.im + B.im };
+        const d = den.re*den.re + den.im*den.im;
+        R = { re: (num.re*den.re + num.im*den.im)/d, im: (num.im*den.re - num.re*den.im)/d };
+      }
+      const mag = Math.hypot(R.re, R.im);
+      const deg = Math.atan2(R.im, R.re) * 180 / Math.PI;
+      out.innerHTML =
+        row('Rectangular', `${fmtNum(R.re)} ${R.im>=0?'+':'-'} j${fmtNum(Math.abs(R.im))}`) +
+        row('Polar', `${fmtEng(mag, '')} ∠ ${fmtNum(deg, '°')}`);
+    }
+
+    // ---------- TAB 6: RESONANCE & FILTERS ----------
+    function calcResonance() {
+      const topo = document.getElementById('resTopo').value;
+      const R = parseVal(document.getElementById('resR').value);
+      const L = parseVal(document.getElementById('resL').value);
+      const C = parseVal(document.getElementById('resC').value);
+      const out = document.getElementById('resOut');
+      if ([R, L, C].some(isNaN) || L <= 0 || C <= 0 || R <= 0) { out.innerHTML = 'Enter valid R, L, C > 0.'; return; }
+      const fr = 1 / (2 * Math.PI * Math.sqrt(L * C));
+      const Xr = 2 * Math.PI * fr * L;
+      const Q = topo === 'series' ? (Xr / R) : (R / Xr);
+      const bw = fr / Q;
+      out.innerHTML =
+        row('Resonant Frequency f<sub>r</sub>', fmtEng(fr, 'Hz')) +
+        row('X<sub>L</sub> = X<sub>C</sub> at f<sub>r</sub>', fmtEng(Xr, 'Ω')) +
+        row('Quality Factor Q', fmtNum(Q)) +
+        row('Bandwidth (BW = f<sub>r</sub> / Q)', fmtEng(bw, 'Hz')) +
+        row('Lower −3 dB f<sub>1</sub> (approx)', fmtEng(fr - bw / 2, 'Hz')) +
+        row('Upper −3 dB f<sub>2</sub> (approx)', fmtEng(fr + bw / 2, 'Hz'));
+    }
+    function calcFilter() {
+      const type = document.getElementById('fltType').value;
+      const R = parseVal(document.getElementById('fltR').value);
+      const LC = parseVal(document.getElementById('fltLC').value);
+      const f = parseVal(document.getElementById('fltF').value);
+      const out = document.getElementById('fltOut');
+      if ([R, LC, f].some(isNaN) || R <= 0 || LC <= 0 || f <= 0) { out.innerHTML = 'Enter valid positive values.'; return; }
+      let fc, ratio, H, phaseDeg;
+      if (type.startsWith('rc')) {
+        fc = 1 / (2 * Math.PI * R * LC);
+        ratio = f / fc;
+        if (type === 'rc_lp') { H = 1 / Math.sqrt(1 + ratio * ratio); phaseDeg = -Math.atan(ratio) * 180 / Math.PI; }
+        else { H = ratio / Math.sqrt(1 + ratio * ratio); phaseDeg = Math.atan(1 / ratio) * 180 / Math.PI; }
+      } else {
+        fc = R / (2 * Math.PI * LC);
+        ratio = f / fc;
+        if (type === 'rl_lp') { H = 1 / Math.sqrt(1 + ratio * ratio); phaseDeg = -Math.atan(ratio) * 180 / Math.PI; }
+        else { H = ratio / Math.sqrt(1 + ratio * ratio); phaseDeg = Math.atan(1 / ratio) * 180 / Math.PI; }
+      }
+      const db = 20 * Math.log10(H);
+      out.innerHTML =
+        row('Cutoff Frequency f<sub>c</sub>', fmtEng(fc, 'Hz')) +
+        row('Linear Gain |V<sub>out</sub> / V<sub>in</sub>|', fmtNum(H)) +
+        row('Gain (dB)', `${fmtNum(db, ' dB')}`) +
+        row('Phase Shift', `${fmtNum(phaseDeg, '°')}`);
+    }
+    function calcDB() {
+      const vin = parseVal(document.getElementById('dbVin').value);
+      const vout = parseVal(document.getElementById('dbVout').value);
+      const out = document.getElementById('dbOut');
+      if (isNaN(vin) || isNaN(vout) || vin <= 0 || vout <= 0) { out.innerHTML = 'Enter positive V<sub>in</sub> and V<sub>out</sub>.'; return; }
+      const ratio = vout / vin;
+      const db = 20 * Math.log10(ratio);
+      out.innerHTML =
+        row('Linear Ratio (V<sub>out</sub> / V<sub>in</sub>)', fmtNum(ratio)) +
+        row('Gain (dB = 20·log<sub>10</sub>)', `${fmtNum(db, ' dB')}`);
+    }
+
+    function recalcAll() {
+      calcOhm(); calcErr(); calcColor();
+      calcSeries(); calcParallel(); calcDivider();
+      calcThevenin(); calcEmpThevenin();
+      calcRC(); calcRL();
+      calcACWave(); calcSeriesRLC(); calcComplex();
+      calcResonance(); calcFilter(); calcDB();
+    }
+    initColorSelects();
+    recalcAll();
+  </script>
+</body>
+</html>
